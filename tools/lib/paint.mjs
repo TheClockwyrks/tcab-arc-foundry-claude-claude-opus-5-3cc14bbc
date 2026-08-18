@@ -89,7 +89,19 @@ export class Batch {
 
   push(argv) {
     this.count++;
-    this.lines.push(argv.map(shellQuote).join(" "));
+    // a negative value would be parsed as a flag, so pair it as `--flag=value`
+    const out = [];
+    for (let i = 0; i < argv.length; i++) {
+      const a = String(argv[i]);
+      const b = i + 1 < argv.length ? String(argv[i + 1]) : "";
+      if (a.startsWith("--") && /^-\d/.test(b)) {
+        out.push(`${a}=${b}`);
+        i++;
+      } else {
+        out.push(a);
+      }
+    }
+    this.lines.push(out.map(shellQuote).join(" "));
   }
 
   run() {

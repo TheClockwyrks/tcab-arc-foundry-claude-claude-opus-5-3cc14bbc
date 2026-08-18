@@ -49,6 +49,123 @@ export function generateBoard() {
     c.finish();
   }
 
+  // -------------------------------------------------------------- floor decals
+  // Painted markings, trenches and stains scattered under the grid so the yard
+  // reads as a real substation floor rather than a tiled field.
+  {
+    const stencil = new Canvas(b, "decal_stencil", 72, 26, "assets/board/decal_stencil.png");
+    {
+      const p = stencil.pen;
+      const paint = alpha("#6d7683", 0.5);
+      const worn = alpha("#4a525c", 0.4);
+      // "BAY 04" in a blocky stencil face
+      const glyphs = [
+        [[0, 0, 2, 14], [0, 0, 8, 2], [0, 6, 8, 2], [0, 12, 8, 2], [7, 1, 2, 6], [7, 7, 2, 6]], // B
+        [[0, 2, 2, 12], [1, 0, 6, 2], [6, 2, 2, 12], [1, 7, 6, 2]],                            // A
+        [[0, 0, 2, 5], [6, 0, 2, 5], [2, 5, 4, 2], [3, 7, 2, 7]],                              // Y
+      ];
+      glyphs.forEach((g, i) => {
+        for (const [x, y, w, h] of g) p.rect(2 + i * 11 + x, 6 + y, w, h, paint);
+      });
+      const digits = [
+        [[0, 0, 8, 2], [0, 0, 2, 14], [6, 0, 2, 14], [0, 12, 8, 2]],  // 0
+        [[0, 0, 2, 8], [6, 0, 2, 14], [0, 7, 8, 2]],                  // 4
+      ];
+      digits.forEach((g, i) => {
+        for (const [x, y, w, h] of g) p.rect(42 + i * 11 + x, 6 + y, w, h, paint);
+      });
+      // scuffed away in patches
+      const r = rng("stencil");
+      for (let i = 0; i < 40; i++) {
+        p.rect(Math.floor(r() * 72), Math.floor(r() * 26), 1 + Math.floor(r() * 3), 1 + Math.floor(r() * 2), alpha(PAL.substrate, 0.75));
+      }
+      p.line(0, 24, 71, 24, worn);
+    }
+    stencil.finish();
+
+    const hazard = new Canvas(b, "decal_hazard", 80, 16, "assets/board/decal_hazard.png");
+    {
+      const p = hazard.pen;
+      p.rect(0, 2, 80, 12, alpha("#1a1c17", 0.55));
+      for (let x = -12; x < 80; x += 8) {
+        for (let i = 0; i < 4; i++) p.line(x + i, 13, x + i + 11, 2, alpha("#6a5a22", 0.5));
+      }
+      const r = rng("hazard");
+      for (let i = 0; i < 60; i++) {
+        p.rect(Math.floor(r() * 80), 2 + Math.floor(r() * 12), 1 + Math.floor(r() * 3), 1, alpha(PAL.substrate, 0.7));
+      }
+      p.line(0, 1, 79, 1, alpha("#39424d", 0.45));
+      p.line(0, 14, 79, 14, alpha("#0d1014", 0.55));
+    }
+    hazard.finish();
+
+    const trench = new Canvas(b, "decal_trench", 100, 22, "assets/board/decal_trench.png");
+    {
+      const p = trench.pen;
+      p.rect(0, 3, 100, 16, alpha("#0b0e12", 0.75));
+      p.rect(0, 4, 100, 14, alpha("#171d24", 0.85));
+      p.line(0, 3, 99, 3, alpha("#39424d", 0.5));
+      p.line(0, 18, 99, 18, alpha("#0a0d10", 0.7));
+      // cable runs along the channel
+      for (const [y, c] of [[8, "#2a2f36"], [11, "#33261c"], [14, "#22303a"]]) {
+        p.line(0, y, 99, y, alpha(c, 0.9));
+        p.line(0, y + 1, 99, y + 1, alpha("#0c0f13", 0.6));
+      }
+      for (let x = 6; x < 100; x += 24) {
+        p.rect(x, 4, 3, 14, alpha("#39424d", 0.55));
+      }
+    }
+    trench.finish();
+
+    const drain = new Canvas(b, "decal_drain", 36, 36, "assets/board/decal_drain.png");
+    {
+      const p = drain.pen;
+      p.disc(18, 18, 15, alpha("#0c0f13", 0.6));
+      p.ring(18, 18, 15, alpha("#39424d", 0.5));
+      p.disc(18, 18, 12, alpha("#090c0f", 0.8));
+      for (let y = 8; y <= 28; y += 3) p.line(7, y, 28, y, alpha("#2b333c", 0.75));
+      p.ring(18, 18, 12, alpha("#2b333c", 0.6));
+      for (const [x, y] of [[6, 6], [29, 6], [6, 29], [29, 29]]) p.disc(x, y, 1, alpha("#454f5a", 0.6));
+    }
+    drain.finish();
+
+    const plate = new Canvas(b, "decal_plate", 44, 44, "assets/board/decal_plate.png");
+    {
+      const p = plate.pen;
+      const r = rng("plate");
+      p.rect(0, 0, 44, 44, alpha("#171d24", 0.7));
+      p.rect(1, 1, 42, 42, alpha("#1c232b", 0.8));
+      p.line(0, 0, 43, 0, alpha("#39424d", 0.5));
+      p.line(0, 0, 0, 43, alpha("#39424d", 0.5));
+      p.line(0, 43, 43, 43, alpha("#0a0d10", 0.6));
+      p.line(43, 0, 43, 43, alpha("#0a0d10", 0.6));
+      for (const [x, y] of [[5, 5], [38, 5], [5, 38], [38, 38], [21, 21]]) {
+        p.disc(x, y, 2, alpha("#3d4652", 0.75));
+        p.px(x, y, alpha("#0d1014", 0.8));
+      }
+      for (let i = 0; i < 30; i++) {
+        p.px(Math.floor(r() * 44), Math.floor(r() * 44), alpha("#4a3520", 0.35));
+      }
+    }
+    plate.finish();
+
+    const stain = new Canvas(b, "decal_stain", 64, 48, "assets/board/decal_stain.png");
+    {
+      const p = stain.pen;
+      const r = rng("stain");
+      for (let i = 0; i < 16; i++) {
+        const x = 8 + Math.floor(r() * 48);
+        const y = 6 + Math.floor(r() * 36);
+        p.disc(x, y, 3 + Math.floor(r() * 8), alpha("#080b0e", 0.16));
+      }
+      for (let i = 0; i < 26; i++) {
+        p.disc(10 + Math.floor(r() * 44), 8 + Math.floor(r() * 32), 1 + Math.floor(r() * 3),
+          alpha(r() < 0.5 ? "#3a2a14" : "#05070a", 0.22));
+      }
+    }
+    stain.finish();
+  }
+
   // ----------------------------------------------------------- the feeder vent
   {
     const c = new Canvas(b, "entry", 40, 40, "assets/board/entry.png");

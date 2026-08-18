@@ -38,6 +38,7 @@ export interface Sprites {
   housing: HTMLImageElement;
   housingTop: HTMLImageElement;
   blocker: HTMLImageElement[];
+  decals: HTMLImageElement[];
   press: HTMLImageElement[];
   /** `base[type][tier]`, `head[type][tier]`, `fire[type][frame]`. */
   base: Record<string, HTMLImageElement[]>;
@@ -120,6 +121,9 @@ export async function loadSprites(): Promise<Sprites> {
     housing: take("board/housing.png"),
     housingTop: take("board/housing_top.png"),
     blocker: [0, 1, 2].map((i) => take(`board/blocker_${i}.png`)),
+    decals: ["stencil", "hazard", "trench", "drain", "plate", "stain"].map((k) =>
+      take(`board/decal_${k}.png`),
+    ),
     press: [0, 1, 2, 3, 4, 5].map((i) => take(`fx/press/press_${i}.png`)),
     base, head, fire, comboBase, comboHead, comboFire, shot, load, icon,
   };

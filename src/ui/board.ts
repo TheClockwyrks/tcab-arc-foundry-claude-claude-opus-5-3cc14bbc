@@ -32,6 +32,7 @@ function bakeYard(g: Game, sp: Sprites, scale: number): HTMLCanvasElement {
   c.setTransform(scale, 0, 0, scale, 0, -BOARD_Y * scale);
   c.imageSmoothingEnabled = false;
   drawSubstrate(c, sp);
+  drawDecals(c, g, sp);
   drawGrid(c);
   drawHousings(c, g, sp);
   drawWaypointZones(c, g);
@@ -115,6 +116,46 @@ function drawSubstrate(ctx: CanvasRenderingContext2D, sp: Sprites): void {
       const v = ((x / s) * 7 + (y / s) * 13) % 4;
       ctx.drawImage(sp.yard[v], BOARD_X + x, BOARD_Y + y);
     }
+  }
+}
+
+/** A tiny deterministic generator so a map's floor markings never move. */
+function decalRng(seed: string): () => number {
+  let s = 2166136261 >>> 0;
+  for (let i = 0; i < seed.length; i++) {
+    s ^= seed.charCodeAt(i);
+    s = Math.imul(s, 16777619) >>> 0;
+  }
+  return () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+
+/** Painted markings, trenches and stains laid on the substrate, under the grid. */
+function drawDecals(ctx: CanvasRenderingContext2D, g: Game, sp: Sprites): void {
+  const m = g.mapDef;
+  if (!m) return;
+  const r = decalRng(`decals:${m.id}`);
+  const avoid: [number, number][] = [m.entry, m.collector, ...m.waypoints];
+  // stencil, hazard, trench, drain, plate, stain — weighted so the loud markings
+  // stay rare and the quiet stains and plates carry the texture
+  const bag = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 5, 5];
+  for (let i = 0; i < 24; i++) {
+    const img = sp.decals[bag[Math.floor(r() * bag.length)]];
+    const col = 1 + Math.floor(r() * (COLS - 2));
+    const row = 1 + Math.floor(r() * (ROWS - 2));
+    const quarter = Math.floor(r() * 4);
+    const a = 0.55 + r() * 0.35;
+    if (avoid.some(([c, rr]) => Math.abs(c - col) < 4 && Math.abs(rr - row) < 4)) continue;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.translate(col * TILE + TILE / 2, BOARD_Y + row * TILE + TILE / 2);
+    ctx.rotate((quarter * Math.PI) / 2);
+    ctx.drawImage(img, -img.width / 2, -img.height / 2);
+    ctx.restore();
   }
 }
 
@@ -332,9 +373,16 @@ function drawStructure(
     const tier = (s.quality ?? 1) - 1;
     ctx.drawImage(sp.base[type][tier], x, y);
     if (type === "regulator") {
-      // the support node never rotates: it has no firing head
+      // the support node never rotates and never fires: it plays its aura idle
       ctx.drawImage(sp.head[type][tier], x, y);
       if (s.kind === "component") {
+        const frames = sp.fire[type];
+        const f = Math.floor((view.time * 3.2 + s.id * 0.7) % frames.length);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.3 + tier * 0.11;
+        ctx.drawImage(frames[f], x, y);
+        ctx.restore();
         const pulse = 0.5 + 0.5 * Math.sin(view.time * 2 + s.cx * 0.01);
         glow(ctx, s.cx, s.cy, 26, C.regulator, 0.1 + 0.09 * pulse);
       }
