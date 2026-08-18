@@ -206,6 +206,25 @@ the same sequence of calls reproduce the same state exactly.
 
 ---
 
+## Checks
+
+The behavioural suites drive the built game through `window.__foundry` in a real
+browser and assert the specification's numbers and rules — the roll odds, the
+Refinement track, the combine paths, the quality and combo stat tables, the chain
+and splash geometry, the status effects, the never-seal rule, the fixed-slot panel,
+the menu and status-bar hit regions, seeded determinism, and that the speed control
+never changes an outcome:
+
+```bash
+npm run build
+node tools/serve.mjs dist /runs/xyz123/build 8101 &
+node tools/check/run-all.mjs          # 80 behavioural checks
+node tools/check/autoplay.mjs substation medium   # plays a whole campaign
+node tools/check/fit.mjs              # the stage fits and centres at any size
+node tools/check/nofourohfour.mjs     # no root-absolute URLs under a sub-path
+node tools/proof.mjs                  # rewrites proof/
+```
+
 ## Project layout
 
 ```

@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-import { SCENE } from "./scene2.mjs";
+import { SCENE } from "./scene.mjs";
 const b = await chromium.launch({ args: ["--no-sandbox"] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 const errs = [];
@@ -19,7 +19,7 @@ await p.evaluate(()=>{const F=window.__foundry;F.reset();const b=F.menuButtons()
 await p.waitForTimeout(150); await shot("howto");
 
 // scene
-await p.evaluate(SCENE({ levels: 14 }));
+await p.evaluate(SCENE(5, 14));
 await p.evaluate(() => {
   const F = window.__foundry;
   F.setAutoStep(true); F.setWave(26); F.setIntegrity(14); F.setCharge(640);

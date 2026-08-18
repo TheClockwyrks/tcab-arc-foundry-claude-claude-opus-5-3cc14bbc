@@ -1,7 +1,5 @@
 import { chromium } from "playwright";
-import fs from "node:fs";
-const src = fs.readFileSync("tools/proof.mjs","utf8");
-const SCENE = eval("(" + src.slice(src.indexOf("const SCENE = ")+14, src.indexOf("`;\n\n", src.indexOf("const SCENE = "))+1) + ")");
+import { SCENE } from "./scene.mjs";
 const b = await chromium.launch({ args: ["--no-sandbox"] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 await p.goto("http://127.0.0.1:8101/runs/xyz123/build/", { waitUntil: "networkidle" });
