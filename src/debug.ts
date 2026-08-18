@@ -259,6 +259,16 @@ export function installFoundry(app: App): void {
       app.shiftClick(Number(x), Number(y));
     },
 
+    /** Live render/effect counters — a diagnostic read beyond the required surface. */
+    perf() {
+      return {
+        fxInstances: app.fxApi.count,
+        particles: app.fxApi.particles,
+        autoStep: app.autoStep,
+        timings: app.timings,
+      };
+    },
+
     // ---------------------------------------------------- convenience readouts
     comboDefs() {
       return Object.values(COMBO_BY_ID).map((c) => ({

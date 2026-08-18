@@ -13,6 +13,50 @@ import type { Game, Structure, Unit } from "../core/game";
 import type { Sprites } from "../assets";
 import { glow, roundRect, text, withAlpha } from "./theme";
 
+/**
+ * The static half of the yard — substrate, grid, fixed housings and waypoint
+ * platforms — baked once per map into an offscreen canvas. Re-drawing 425 substrate
+ * tiles every frame is the single most expensive thing the renderer can do; blitting
+ * one bitmap costs nothing.
+ */
+let bakedYard: { canvas: HTMLCanvasElement; key: string } | null = null;
+let bakedVignette: HTMLCanvasElement | null = null;
+
+function bakeYard(g: Game, sp: Sprites, scale: number): HTMLCanvasElement {
+  const key = `${g.mapId}:${scale.toFixed(3)}`;
+  if (bakedYard && bakedYard.key === key) return bakedYard.canvas;
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(BOARD_W * scale));
+  cv.height = Math.max(1, Math.round(BOARD_H * scale));
+  const c = cv.getContext("2d")!;
+  c.setTransform(scale, 0, 0, scale, 0, -BOARD_Y * scale);
+  c.imageSmoothingEnabled = false;
+  drawSubstrate(c, sp);
+  drawGrid(c);
+  drawHousings(c, g, sp);
+  drawWaypointZones(c, g);
+  bakedYard = { canvas: cv, key };
+  return cv;
+}
+
+function bakeVignette(): HTMLCanvasElement {
+  if (bakedVignette) return bakedVignette;
+  const cv = document.createElement("canvas");
+  cv.width = 200;
+  cv.height = Math.round((200 * BOARD_H) / BOARD_W);
+  const c = cv.getContext("2d")!;
+  const gr = c.createRadialGradient(
+    cv.width / 2, cv.height / 2, cv.height * 0.22,
+    cv.width / 2, cv.height / 2, cv.width * 0.72,
+  );
+  gr.addColorStop(0, "rgba(0,0,0,0)");
+  gr.addColorStop(1, "rgba(0,0,0,0.42)");
+  c.fillStyle = gr;
+  c.fillRect(0, 0, cv.width, cv.height);
+  bakedVignette = cv;
+  return cv;
+}
+
 export interface BoardView {
   hoverStruct: number | null;
   spotlight: number | null;
@@ -20,6 +64,8 @@ export interface BoardView {
   time: number;
   /** Interpolation fraction into the current tick, for smooth motion. */
   alpha: number;
+  /** Logical-pixel -> device-pixel scale, so the yard bakes at native resolution. */
+  scale: number;
 }
 
 export function drawBoard(
@@ -33,11 +79,9 @@ export function drawBoard(
   ctx.rect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
   ctx.clip();
 
-  drawSubstrate(ctx, sp);
-  drawGrid(ctx);
-  drawHousings(ctx, g, sp);
+  const yard = bakeYard(g, sp, view.scale);
+  ctx.drawImage(yard, BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
   drawFlow(ctx, g, view);
-  drawWaypointZones(ctx, g);
   drawEndpoints(ctx, g, sp, view.time);
   drawStructures(ctx, g, sp, view);
   drawUnits(ctx, g, sp, view);
@@ -54,15 +98,9 @@ export function drawBoard(
 }
 
 function drawVignette(ctx: CanvasRenderingContext2D): void {
-  const g = ctx.createRadialGradient(
-    BOARD_W / 2, BOARD_Y + BOARD_H / 2, BOARD_H * 0.22,
-    BOARD_W / 2, BOARD_Y + BOARD_H / 2, BOARD_W * 0.72,
-  );
-  g.addColorStop(0, "rgba(0,0,0,0)");
-  g.addColorStop(1, "rgba(0,0,0,0.42)");
   ctx.save();
-  ctx.fillStyle = g;
-  ctx.fillRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(bakeVignette(), BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
   ctx.restore();
 }
 
@@ -144,24 +182,30 @@ function drawFlow(ctx: CanvasRenderingContext2D, g: Game, view: BoardView): void
       ctx.lineJoin = "round";
       ctx.stroke();
     }
+    // chevrons drawn straight into stage space: no per-mark save/rotate
     const step = 3;
+    ctx.lineWidth = strong ? 2.2 : 1.6;
+    ctx.lineCap = "round";
     for (let i = 1; i < pts.length - 1; i += step) {
       const a = pts[i];
       const b = pts[Math.min(i + 1, pts.length - 1)];
-      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const ux = b.x - a.x;
+      const uy = b.y - a.y;
+      const len = Math.hypot(ux, uy) || 1;
+      const nx = ux / len;
+      const ny = uy / len;
       const phase = (view.time * 0.9 - i * 0.06) % 1;
       const alpha = (strong ? 0.95 : 0.55) * (0.45 + 0.55 * Math.cos(phase * Math.PI * 2));
-      ctx.save();
-      ctx.translate(a.x, a.y);
-      ctx.rotate(ang);
       ctx.strokeStyle = withAlpha(strong ? C.entry : C.flow, alpha);
-      ctx.lineWidth = strong ? 2.2 : 1.6;
+      const tipX = a.x + nx * 2.5;
+      const tipY = a.y + ny * 2.5;
+      const bx = a.x - nx * 3.5;
+      const by = a.y - ny * 3.5;
       ctx.beginPath();
-      ctx.moveTo(-3.5, -3.5);
-      ctx.lineTo(2.5, 0);
-      ctx.lineTo(-3.5, 3.5);
+      ctx.moveTo(bx - ny * 3.5, by + nx * 3.5);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(bx + ny * 3.5, by - nx * 3.5);
       ctx.stroke();
-      ctx.restore();
     }
   }
   ctx.restore();
@@ -443,7 +487,7 @@ function drawUnit(
     glow(ctx, u.x, u.y, u.type === "overload" ? 60 : 44, C.dynamo, 0.34);
   } else {
     // every unit is a charge unit: it reads hot against the dead scrap of the maze
-    glow(ctx, u.x, u.y + (u.flying ? -6 : 0), w * 0.9, C.entry, 0.2);
+    glow(ctx, u.x, u.y + (u.flying ? -6 : 0), w * 0.68, C.entry, 0.26);
   }
   const lift = u.flying ? -6 : 0;
   ctx.drawImage(img, Math.round(u.x - w / 2), Math.round(u.y - h / 2 + lift));

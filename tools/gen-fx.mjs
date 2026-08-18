@@ -350,9 +350,10 @@ export function generateFx() {
   }
 
   // ------------------------------------------------------ death / EMP bursts
-  for (const [name, scale, color] of [
-    ["death_burst", 1, PAL.load],
-    ["death_burst_big", 2.2, PAL.dynamo],
+  for (const [name, scale, color, tail] of [
+    // a charge unit pops in its own blue; the Dynamo's EMP is a violet shockwave
+    ["death_burst", 1, PAL.entry, "#06202e"],
+    ["death_burst_big", 2.2, PAL.dynamo, "#0a0612"],
   ]) {
     const f = new Fx(b, name, {
       w: Math.round(110 * scale), h: Math.round(110 * scale),
@@ -368,7 +369,7 @@ export function generateFx() {
     f.particle("shards", {
       sizeCurve: "ease-out", sizeFrom: 2 * Math.sqrt(scale), sizeTo: 0,
       opacityCurve: "ease-out", opacityFrom: 1, opacityTo: 0,
-      gradient: `${WHITE}@0,${color}@0.4,#101822@1`,
+      gradient: `${WHITE}@0,${color}@0.35,${tail}@1`,
       stretch: 3,
     });
     f.forces({ drag: 3.2, gravity: 90, turbulence: `${120 * scale},0.06` }, "shards");
@@ -381,7 +382,7 @@ export function generateFx() {
     f.particle("emp", {
       sizeCurve: "linear", sizeFrom: 2.4 * Math.sqrt(scale), sizeTo: 0.3,
       opacityCurve: "ease-out", opacityFrom: 0.95, opacityTo: 0,
-      gradient: `${WHITE}@0,${color}@0.5,#0a0612@1`,
+      gradient: `${WHITE}@0,${color}@0.42,${tail}@1`,
       stretch: 2.2,
     });
     f.forces({ drag: 5.4 }, "emp");

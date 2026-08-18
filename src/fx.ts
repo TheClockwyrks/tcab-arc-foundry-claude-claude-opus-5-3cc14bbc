@@ -3,15 +3,25 @@
  *
  * Every arc, spark shower, chain-lightning leap and discharge is one of the
  * `particle-2d` systems under `assets/fx/`, played live through
- * `@test-cabinet/particle-runtime`'s canvas binding. A system is authored around its
- * own origin (or, for the bolts, along a canonical +x axis); spawning an instance
- * places that authored system at the event: translated to a point, or laid from a
- * firing head to its target, with its emission scaled by the firing component's
- * quality tier so the ladder reads in the effects too (`specs/assets.md`).
+ * `@test-cabinet/particle-runtime`. A system is authored around its own origin (or,
+ * for the bolts, along a canonical +x axis); spawning an instance places that
+ * authored system at the event — translated to a point, or laid from a firing head to
+ * its target — with its emission scaled by the firing component's quality tier so the
+ * ladder reads in the effects too (`specs/assets.md`).
+ *
+ * The runtime's `ParticleSimulator` does the simulation; the compositing is ours (the
+ * alternative the runtime documents for exactly this case). Building a radial
+ * gradient per particle per frame — what the packaged canvas binding does — costs
+ * several milliseconds a frame once a late wave has a thousand sparks in the air, so
+ * particles are blitted from a small cache of baked, tinted glow sprites instead.
+ * That also lets us honour each particle's authored velocity-stretch, so a spark
+ * reads as a streak rather than a dot.
  */
 
-import { ParticleCanvasPlayer } from "@test-cabinet/particle-runtime/canvas";
-import type { Emitter, ParticleSystem, Vec3 } from "@test-cabinet/particle-runtime";
+import { ParticleSimulator } from "@test-cabinet/particle-runtime";
+import type {
+  Emitter, ParticleSystem, RenderParticle, Vec3,
+} from "@test-cabinet/particle-runtime";
 import { STAGE_H, STAGE_W } from "./core/data";
 import { systems } from "./assets";
 
@@ -20,17 +30,20 @@ const AXIS_FROM = 10;
 const AXIS_TO = 190;
 const AXIS_Y = 30;
 
+/** Canvas-pixel radius of a unit-size particle, in logical pixels. */
+const PIXEL_RADIUS = 3.1;
+const MAX_INSTANCES = 80;
+
 export interface SpawnOpts {
   /** Multiplies emission counts / rates — how hot the effect burns. */
   intensity?: number;
   /** Multiplies particle size. */
   scale?: number;
-  /** Overrides every colour gradient's stops (used to tint a shared system). */
   seed?: number;
 }
 
 interface Instance {
-  player: ParticleCanvasPlayer;
+  sim: ParticleSimulator;
   clock: number;
   duration: number;
   loop: boolean;
@@ -38,7 +51,34 @@ interface Instance {
   dead: boolean;
 }
 
-const MAX_INSTANCES = 96;
+// ------------------------------------------------------------- the glow sprites
+
+const SPRITE = 32;
+const spriteCache = new Map<number, HTMLCanvasElement>();
+
+function glowSprite(r: number, g: number, b: number): HTMLCanvasElement {
+  // 5 bits per channel is finer than the eye can tell on an additive spark, and it
+  // keeps the cache to the handful of shades each authored gradient actually uses
+  const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+  let c = spriteCache.get(key);
+  if (c) return c;
+  if (spriteCache.size > 900) spriteCache.clear();
+  c = document.createElement("canvas");
+  c.width = SPRITE;
+  c.height = SPRITE;
+  const cx = c.getContext("2d")!;
+  const half = SPRITE / 2;
+  const grad = cx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1)`);
+  grad.addColorStop(0.35, `rgba(${r}, ${g}, ${b}, 0.55)`);
+  grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+  cx.fillStyle = grad;
+  cx.fillRect(0, 0, SPRITE, SPRITE);
+  spriteCache.set(key, c);
+  return c;
+}
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export class Fx {
   private ctx: CanvasRenderingContext2D;
@@ -57,7 +97,7 @@ export class Fx {
   /** Total live particles across every instance — the debug overlay reads this. */
   get particles(): number {
     let n = 0;
-    for (const i of this.live) n += i.player.simulator.liveCount;
+    for (const i of this.live) n += i.sim.liveCount;
     return n;
   }
 
@@ -72,10 +112,9 @@ export class Fx {
     if (!sys) return;
     const cx = sys.field.width / 2;
     const cy = sys.field.height / 2;
-    const fx = x;
     const fy = STAGE_H - y;
-    this.add(name, this.transform(sys, opts, (e) => [
-      fx + (e.position[0] - cx),
+    this.add(this.transform(sys, opts, (e) => [
+      x + (e.position[0] - cx),
       fy + (e.position[1] - cy),
       0,
     ]), opts);
@@ -102,18 +141,20 @@ export class Fx {
     const px = -uy;
     const py = ux;
     const span = AXIS_TO - AXIS_FROM;
-    const built = this.transform(
-      sys,
+    this.add(
+      this.transform(
+        sys,
+        opts,
+        (e) => {
+          const u = (e.position[0] - AXIS_FROM) / span;
+          const v = e.position[1] - AXIS_Y;
+          return [ax + ux * len * u + px * v, ay + uy * len * u + py * v, 0];
+        },
+        (d) => [d[0] * ux - d[1] * uy, d[0] * uy + d[1] * ux, 0],
+        len / span,
+      ),
       opts,
-      (e) => {
-        const u = (e.position[0] - AXIS_FROM) / span;
-        const v = e.position[1] - AXIS_Y;
-        return [ax + ux * len * u + px * v, ay + uy * len * u + py * v, 0];
-      },
-      (d) => [d[0] * ux - d[1] * uy, d[0] * uy + d[1] * ux, 0],
-      len / span,
     );
-    this.add(name, built, opts);
   }
 
   /**
@@ -126,14 +167,16 @@ export class Fx {
     if (!sys) return;
     const cx = sys.field.width / 2;
     const cy = sys.field.height / 2;
-    const fx = x;
     const fy = STAGE_H - y;
-    const built = this.transform(sys, opts, (e) => [
-      fx + (e.position[0] - cx),
-      fy + (e.position[1] - cy),
-      0,
-    ]);
-    const inst = this.add(name, built, opts, key);
+    const inst = this.add(
+      this.transform(sys, opts, (e) => [
+        x + (e.position[0] - cx),
+        fy + (e.position[1] - cy),
+        0,
+      ]),
+      opts,
+      key,
+    );
     if (inst) this.keyed.set(key, inst);
   }
 
@@ -159,7 +202,11 @@ export class Fx {
     const emitters: Emitter[] = sys.emitters.map((e) => {
       const emission =
         e.emission.mode === "burst"
-          ? { mode: "burst" as const, count: Math.max(1, Math.round(e.emission.count * intensity)), atMs: e.emission.atMs }
+          ? {
+              mode: "burst" as const,
+              count: Math.max(1, Math.round(e.emission.count * intensity)),
+              atMs: e.emission.atMs,
+            }
           : { mode: "rate" as const, rate: e.emission.rate * intensity };
       const particle = e.particle
         ? {
@@ -178,7 +225,7 @@ export class Fx {
         position: place(e),
         direction: rotate ? rotate(e.direction) : e.direction,
         extent: {
-          radius: e.extent.radius * (stretch > 1 ? 1 : 1),
+          radius: e.extent.radius,
           size: [e.extent.size[0] * stretch, e.extent.size[1], e.extent.size[2]] as Vec3,
         },
         emission,
@@ -189,12 +236,7 @@ export class Fx {
     return { ...sys, field: { width: STAGE_W, height: STAGE_H }, emitters };
   }
 
-  private add(
-    name: string,
-    sys: ParticleSystem,
-    opts: SpawnOpts,
-    key?: string,
-  ): Instance | null {
+  private add(sys: ParticleSystem, opts: SpawnOpts, key?: string): Instance | null {
     if (this.live.length >= MAX_INSTANCES) {
       // drop the oldest one-shot rather than starve the newest event
       const i = this.live.findIndex((x) => !x.loop);
@@ -202,14 +244,11 @@ export class Fx {
       this.live.splice(i, 1);
     }
     this.seedCounter = (this.seedCounter + 7919) % 1000003;
-    const player = new ParticleCanvasPlayer(sys, this.ctx, {
-      clear: false,
-      composite: "lighter",
-      pixelRadius: 3.1,
-      seed: opts.seed ?? this.seedCounter,
-    });
     const inst: Instance = {
-      player,
+      sim: new ParticleSimulator(sys, {
+        seed: opts.seed ?? this.seedCounter,
+        maxParticles: 220,
+      }),
       clock: 0,
       duration: sys.durationMs / 1000,
       loop: !!sys.loop,
@@ -217,7 +256,6 @@ export class Fx {
       dead: false,
     };
     this.live.push(inst);
-    void name;
     return inst;
   }
 
@@ -226,18 +264,63 @@ export class Fx {
     const ctx = this.ctx;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.imageSmoothingEnabled = true;
+    // the field is the whole stage, so this is the logical -> device scale
+    const sx = ctx.canvas.width / STAGE_W;
+    const sy = ctx.canvas.height / STAGE_H;
+    const ch = ctx.canvas.height;
+    const rScale = (sx + sy) * 0.5;
     const keep: Instance[] = [];
     for (const inst of this.live) {
       if (inst.dead) continue;
       inst.clock += dt;
-      inst.player.update(dt);
-      if (inst.loop || inst.clock < inst.duration || inst.player.simulator.liveCount > 0) {
+      inst.sim.step(dt * 1000);
+      this.composite(inst.sim.capture(), sx, sy, ch, rScale);
+      if (inst.loop || inst.clock < inst.duration || inst.sim.liveCount > 0) {
         keep.push(inst);
       } else if (inst.key) {
         this.keyed.delete(inst.key);
       }
     }
     this.live = keep;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
     ctx.restore();
+  }
+
+  private composite(
+    particles: RenderParticle[],
+    sx: number, sy: number, ch: number, rScale: number,
+  ): void {
+    const ctx = this.ctx;
+    for (const p of particles) {
+      const r = Math.max(p.size * PIXEL_RADIUS * rScale, 0.5);
+      const px = p.position[0] * sx;
+      const py = ch - p.position[1] * sy;
+      const sprite = glowSprite(
+        Math.round(clamp01(p.color[0]) * 255),
+        Math.round(clamp01(p.color[1]) * 255),
+        Math.round(clamp01(p.color[2]) * 255),
+      );
+      const alpha = clamp01(p.opacity);
+      if (alpha < 0.02) continue;
+      ctx.globalAlpha = alpha;
+      const vx = p.velocity[0];
+      const vy = -p.velocity[1];
+      const vlen = Math.hypot(vx, vy);
+      if (p.stretch > 1.05 && vlen > 24) {
+        // a moving spark elongates along its own velocity
+        const nx = vx / vlen;
+        const ny = vy / vlen;
+        const long = r * Math.min(6, p.stretch);
+        ctx.setTransform(nx, ny, -ny, nx, px, py);
+        ctx.drawImage(sprite, -long, -r, long * 2, r * 2);
+      } else {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(sprite, px - r, py - r, r * 2, r * 2);
+      }
+    }
   }
 }

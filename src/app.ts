@@ -73,6 +73,10 @@ export class App {
   private hoverCombo: number | null = null;
   private hoverDmg: number | null = null;
   debugOverlay = false;
+  /** Rolling per-section render timings, read by `__foundry.perf()`. */
+  timings: Record<string, number> = {};
+  /** Round-robin counter that thins repeat effects at high speed / under load. */
+  private thin = 0;
   private pressFrame = 0;
   private pressTimer = 0;
   private keysDown = new Set<string>();
@@ -88,7 +92,8 @@ export class App {
 
   async boot(): Promise<void> {
     this.sprites = await loadSprites();
-    this.game.reset(Math.floor(Math.random() * 0xffffffff));
+    this.game.reseedRandom();
+    this.game.reset();
     this.installEvents();
     this.last = performance.now();
     requestAnimationFrame(this.frame);
@@ -162,6 +167,23 @@ export class App {
     g.events.length = 0;
   }
 
+  /**
+   * Whether a repeatable effect should be spawned this time. Effects play in real
+   * time while the simulation runs up to 8x faster, so at high speed the yard would
+   * otherwise drown in overlapping bursts nobody can read; the same budget also
+   * keeps a very dense wave from starving the frame.
+   */
+  private allowFx(): boolean {
+    const g = this.game;
+    const load = this.fx.particles;
+    let every = g.speed >= 8 ? 4 : g.speed >= 4 ? 2 : 1;
+    if (load > 800) every *= 3;
+    else if (load > 480) every *= 2;
+    if (every <= 1) return true;
+    this.thin = (this.thin + 1) % every;
+    return this.thin === 0;
+  }
+
   private handle(e: Ev): void {
     const fx = this.fx;
     const a = this.audio;
@@ -179,14 +201,20 @@ export class App {
         a.play("combine_chime", e.combo ? 1 : 0.8);
         break;
       case "fire": {
+        a.play(SOUND_FOR[e.type] ?? "fire_capacitor");
+        if (!this.allowFx()) break;
         const sys = BOLT_FOR[e.type] ?? "arc_bolt";
         const k = 0.55 + e.tier * 0.24;
         fx.line(sys, e.x, e.y, e.tx, e.ty, { intensity: k, scale: 0.75 + e.tier * 0.12 });
-        fx.point("muzzle_glow", e.x, e.y, { intensity: 0.5 + e.tier * 0.2, scale: 0.6 + e.tier * 0.15 });
-        a.play(SOUND_FOR[e.type] ?? "fire_capacitor");
+        if (this.game.speed === 1 && this.fx.particles < 420) {
+          fx.point("muzzle_glow", e.x, e.y, {
+            intensity: 0.5 + e.tier * 0.2, scale: 0.6 + e.tier * 0.15,
+          });
+        }
         break;
       }
       case "chain": {
+        if (!this.allowFx()) break;
         const k = 0.5 + e.tier * 0.22;
         for (let i = 0; i < e.pts.length - 1; i++) {
           const dim = Math.pow(0.78, i);
@@ -197,7 +225,9 @@ export class App {
         break;
       }
       case "impact":
-        fx.point("impact_burst", e.x, e.y, { intensity: e.scale, scale: e.scale });
+        if (e.scale > 1 || this.allowFx()) {
+          fx.point("impact_burst", e.x, e.y, { intensity: e.scale, scale: e.scale });
+        }
         break;
       case "splash":
         fx.point("discharge_ring", e.x, e.y, {
@@ -205,12 +235,12 @@ export class App {
         });
         break;
       case "slow":
-        fx.point("slow_snap", e.x, e.y, { intensity: 0.8 });
         a.play("slow_hum");
+        if (this.allowFx()) fx.point("slow_snap", e.x, e.y, { intensity: 0.8 });
         break;
       case "burn":
-        fx.point("burn_flare", e.x, e.y, { intensity: 0.8 });
         a.play("burn_sizzle");
+        if (this.allowFx()) fx.point("burn_flare", e.x, e.y, { intensity: 0.8 });
         break;
       case "death":
         fx.point(e.big ? "death_burst_big" : "death_burst", e.x, e.y, {
@@ -273,27 +303,35 @@ export class App {
       ? Math.min(5, Math.floor((1 - this.pressTimer / 0.34) * 6))
       : 0;
 
+    const T = (k: string, fn: () => void) => {
+      const t0 = performance.now();
+      fn();
+      this.timings[k] = (this.timings[k] ?? 0) * 0.9 + (performance.now() - t0) * 0.1;
+    };
     const onBoard = hasStatusBar(g);
     if (onBoard) {
       const alpha = this.autoStep && !g.paused ? Math.min(1, this.acc / TICK) : 1;
-      drawBoard(ctx, g, sp, {
+      T("board", () => drawBoard(ctx, g, sp, {
         hoverStruct: this.hoverStruct,
         spotlight: this.hoverDmg,
         showPath: this.hover === "maze",
         time: this.time,
         alpha,
+        scale: this.renderScale,
+      }));
+      T("fx", () => {
+        this.updateSustained();
+        this.fx.update(dt);
       });
-      this.updateSustained();
-      this.fx.update(dt);
       ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
       ctx.imageSmoothingEnabled = false;
-      drawHud(ctx, g, sp, {
+      T("hud", () => drawHud(ctx, g, sp, {
         time: this.time,
         hover: this.hover,
         hoverUnit: this.hoverUnit,
         pressFrame: this.pressFrame,
         fx: { count: this.fx.count, particles: this.fx.particles },
-      });
+      }));
       if (g.paused && g.screen === "playing") this.drawPausedRead(ctx);
       if (g.overlays.dmgBoard) drawDmgOverlay(ctx, g, sp, this.hoverDmg);
       if (g.overlays.combos) drawCombosOverlay(ctx, g, sp, this.hoverCombo);
@@ -614,21 +652,21 @@ export class App {
         break;
       case "resume": g.screen = "playing"; g.paused = false; break;
       case "restart":
-        if (g.mapId && g.difficulty) {
-          this.fx.clear();
-          g.startRun(g.mapId, g.difficulty);
-          this.audio.duckMusic(0.42);
-        }
-        break;
-      case "quit": g.reset(); this.fx.clear(); this.audio.duckMusic(0.42); break;
       case "again":
         if (g.mapId && g.difficulty) {
           this.fx.clear();
+          g.reseedRandom();
           g.startRun(g.mapId, g.difficulty);
           this.audio.duckMusic(0.42);
         }
         break;
-      case "menu": g.reset(); this.fx.clear(); this.audio.duckMusic(0.42); break;
+      case "quit":
+      case "menu":
+        g.reseedRandom();
+        g.reset();
+        this.fx.clear();
+        this.audio.duckMusic(0.42);
+        break;
       default:
         if (action.startsWith("map-")) {
           this.pendingMap = action.slice(4) as MapId;
@@ -637,6 +675,7 @@ export class App {
         } else if (action.startsWith("difficulty-")) {
           const d = action.slice(11) as Difficulty;
           this.fx.clear();
+          g.reseedRandom();
           g.startRun(this.pendingMap ?? "substation", d);
           this.audio.duckMusic(0.42);
         }

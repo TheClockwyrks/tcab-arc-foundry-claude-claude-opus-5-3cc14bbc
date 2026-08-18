@@ -187,6 +187,11 @@ export class Game {
 
   // ----------------------------------------------------------------- lifecycle
 
+  /** A fresh seed, for a run the player started rather than a scripted scenario. */
+  reseedRandom(): void {
+    this.seed = (Math.floor(Math.random() * 0xffffffff) ^ Date.now()) >>> 0;
+  }
+
   reset(seed?: number): void {
     if (seed !== undefined) {
       this.seed = seed >>> 0;

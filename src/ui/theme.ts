@@ -97,7 +97,34 @@ export function panel(ctx: CanvasRenderingContext2D, r: Rect, o: PanelOpts = {})
   ctx.restore();
 }
 
-/** A soft radial bloom, used behind hot elements. */
+/**
+ * A soft radial bloom, used behind hot elements.
+ *
+ * Building a radial gradient per call is far too slow when a hundred units and
+ * towers each want one every frame, so each colour is baked once into a small
+ * offscreen canvas and blitted additively.
+ */
+const GLOW_SIZE = 64;
+const glowCache = new Map<string, HTMLCanvasElement>();
+
+function glowSprite(color: string): HTMLCanvasElement {
+  let c = glowCache.get(color);
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = GLOW_SIZE;
+  c.height = GLOW_SIZE;
+  const g = c.getContext("2d")!;
+  const half = GLOW_SIZE / 2;
+  const grad = g.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, withAlpha(color, 1));
+  grad.addColorStop(0.45, withAlpha(color, 0.32));
+  grad.addColorStop(1, withAlpha(color, 0));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, GLOW_SIZE, GLOW_SIZE);
+  glowCache.set(color, c);
+  return c;
+}
+
 export function glow(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -106,16 +133,16 @@ export function glow(
   color: string,
   strength = 0.5,
 ): void {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, withAlpha(color, strength));
-  g.addColorStop(1, withAlpha(color, 0));
-  ctx.save();
+  if (strength <= 0.002 || r <= 0) return;
+  const sprite = glowSprite(color);
+  const prevSmooth = ctx.imageSmoothingEnabled;
   ctx.globalCompositeOperation = "lighter";
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  ctx.globalAlpha = Math.max(0, Math.min(1, strength));
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.imageSmoothingEnabled = prevSmooth;
 }
 
 export function withAlpha(hex: string, a: number): string {
