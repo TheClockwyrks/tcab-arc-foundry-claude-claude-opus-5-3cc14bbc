@@ -150,11 +150,11 @@ export function generateAudio() {
   {
     // Capacitor: a crisp single bolt
     const s = synth("fire_capacitor", { durMs: 400, seed: 21 });
-    s.voice("body", "saw", { freq: 940, dur: 110, gain: -6 });
+    s.voice("body", "saw", { freq: 940, dur: 110, gain: -10 });
     s.pitch("body", 210, 105);
     s.env("body", { env: "pluck" });
     s.filter({ voice: "body", type: "bandpass", cutoff: 2200, sweepTo: 700, over: 110, q: 3.2 });
-    s.voice("crack", "noise", { dur: 70, gain: -8 });
+    s.voice("crack", "noise", { dur: 70, gain: -11 });
     s.env("crack", { env: "pluck" });
     s.filter({ voice: "crack", type: "highpass", cutoff: 2600, q: 1.1 });
     s.voice("tail", "sine", { freq: 1800, dur: 90, gain: -16 });
@@ -229,7 +229,7 @@ export function generateAudio() {
   {
     // Rectifier: an overcurrent bite
     const s = synth("fire_rectifier", { durMs: 520, seed: 27 });
-    s.voice("bite", "square", { freq: 420, dur: 150, gain: -8 });
+    s.voice("bite", "square", { freq: 420, dur: 150, gain: -12 });
     s.pitch("bite", 150, 145);
     s.env("bite", { env: "punch" });
     s.bitcrush(5, 7000, "bite");
@@ -287,11 +287,11 @@ export function generateAudio() {
     const s = synth("leak_alarm", { durMs: 1400, seed: 51 });
     for (let i = 0; i < 3; i++) {
       const n = `beep${i}`;
-      s.voice(n, "square", { freq: 740, dur: 160, gain: -8, start: i * 210 });
+      s.voice(n, "square", { freq: 740, dur: 160, gain: -12, start: i * 210 });
       s.pitch(n, 560, 155);
       s.env(n, { env: "gate" });
     }
-    s.voice("surge", "saw", { freq: 90, dur: 620, gain: -9 });
+    s.voice("surge", "saw", { freq: 90, dur: 620, gain: -13 });
     s.pitch("surge", 260, 600);
     s.env("surge", { env: "swell" });
     s.filter({ voice: "surge", type: "lowpass", cutoff: 400, sweepTo: 2200, over: 600, q: 3 });
@@ -333,7 +333,7 @@ export function generateAudio() {
   }
   {
     const s = synth("ui_deny", { durMs: 300, seed: 72 });
-    s.voice("d", "square", { freq: 180, dur: 120, gain: -11 });
+    s.voice("d", "square", { freq: 180, dur: 120, gain: -15 });
     s.pitch("d", 96, 115);
     s.env("d", { env: "gate" });
     s.distort(1.4);
