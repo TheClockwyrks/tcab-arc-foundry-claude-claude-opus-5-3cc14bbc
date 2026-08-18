@@ -1,0 +1,82 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 100,
+    "height": 100
+  },
+  "durationMs": 2200,
+  "fps": 60,
+  "loop": true,
+  "emitters": [
+    {
+      "name": "lick",
+      "shape": "disc",
+      "position": [
+        50.0,
+        50.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 15.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "rate",
+        "rate": 15.0
+      },
+      "lifetimeMs": 620.0,
+      "lifetimeSpread": 240.0,
+      "speed": 40.0,
+      "speedSpread": 26.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 95,
+      "forces": {
+        "drag": 1.4,
+        "radial": -120.0,
+        "vortex": 60.0,
+        "turbulence": {
+          "amplitude": 60.0,
+          "scale": 0.1
+        }
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 1.4,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.75,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#ff5a52",
+            "at": 0.5
+          },
+          {
+            "color": "#2a0705",
+            "at": 1.0
+          }
+        ],
+        "stretch": 2.4
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

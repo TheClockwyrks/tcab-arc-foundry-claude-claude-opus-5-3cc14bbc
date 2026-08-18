@@ -1,0 +1,133 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 200,
+    "height": 60
+  },
+  "durationMs": 340,
+  "fps": 60,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "fan",
+      "shape": "cone",
+      "position": [
+        10.0,
+        30.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 3.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 30,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 260.0,
+      "lifetimeSpread": 70.0,
+      "speed": 360.0,
+      "speedSpread": 100.0,
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "coneAngle": 15.0,
+      "seed": 61,
+      "forces": {
+        "drag": 2.6
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 1.3,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.95,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#cff1ef",
+            "at": 0.0
+          },
+          {
+            "color": "#7fe0c0",
+            "at": 0.4
+          },
+          {
+            "color": "#06251c",
+            "at": 1.0
+          }
+        ],
+        "stretch": 4.4
+      }
+    },
+    {
+      "name": "muzzle",
+      "shape": "point",
+      "position": [
+        10.0,
+        30.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 6,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 130.0,
+      "lifetimeSpread": 0.0,
+      "speed": 26.0,
+      "speedSpread": 0.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 62,
+      "forces": {},
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 3.0,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.95,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#7fe0c0",
+            "at": 1.0
+          }
+        ]
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

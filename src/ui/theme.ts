@@ -1,0 +1,177 @@
+/** Shared canvas drawing helpers: type, panels, bars and glows, all in the palette. */
+
+import { C, MONO } from "../core/data";
+import type { Rect } from "./layout";
+
+export interface TextOpts {
+  size?: number;
+  color?: string;
+  align?: CanvasTextAlign;
+  baseline?: CanvasTextBaseline;
+  weight?: number | string;
+  tracking?: number;
+  alpha?: number;
+}
+
+export function text(
+  ctx: CanvasRenderingContext2D,
+  str: string,
+  x: number,
+  y: number,
+  o: TextOpts = {},
+): void {
+  ctx.save();
+  ctx.font = `${o.weight ?? 500} ${o.size ?? 13}px ${MONO}`;
+  ctx.fillStyle = o.color ?? C.text;
+  ctx.textAlign = o.align ?? "left";
+  ctx.textBaseline = o.baseline ?? "alphabetic";
+  if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+  if (o.tracking) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
+      `${o.tracking}px`;
+  }
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+
+export function measure(
+  ctx: CanvasRenderingContext2D,
+  str: string,
+  size = 13,
+  tracking = 0,
+): number {
+  ctx.save();
+  ctx.font = `500 ${size}px ${MONO}`;
+  if (tracking) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
+      `${tracking}px`;
+  }
+  const w = ctx.measureText(str).width;
+  ctx.restore();
+  return w;
+}
+
+export function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.arcTo(x + w, y, x + w, y + rr, rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+  ctx.lineTo(x + rr, y + h);
+  ctx.arcTo(x, y + h, x, y + h - rr, rr);
+  ctx.lineTo(x, y + rr);
+  ctx.arcTo(x, y, x + rr, y, rr);
+  ctx.closePath();
+}
+
+export interface PanelOpts {
+  fill?: string;
+  stroke?: string;
+  radius?: number;
+  lineWidth?: number;
+  alpha?: number;
+}
+
+export function panel(ctx: CanvasRenderingContext2D, r: Rect, o: PanelOpts = {}): void {
+  ctx.save();
+  if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+  roundRect(ctx, r.x, r.y, r.w, r.h, o.radius ?? 4);
+  if (o.fill !== undefined) {
+    ctx.fillStyle = o.fill;
+    ctx.fill();
+  }
+  if (o.stroke) {
+    ctx.strokeStyle = o.stroke;
+    ctx.lineWidth = o.lineWidth ?? 1;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** A soft radial bloom, used behind hot elements. */
+export function glow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+  strength = 0.5,
+): void {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, withAlpha(color, strength));
+  g.addColorStop(1, withAlpha(color, 0));
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+export function withAlpha(hex: string, a: number): string {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, a))})`;
+}
+
+/** A one-pixel hairline rule. */
+export function rule(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y: number,
+  x1: number,
+  color = C.grid,
+  alpha = 1,
+): void {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.fillRect(x0, Math.round(y), x1 - x0, 1);
+  ctx.restore();
+}
+
+/** A labelled button in the game's chrome style. */
+export function button(
+  ctx: CanvasRenderingContext2D,
+  r: Rect,
+  label: string,
+  o: {
+    disabled?: boolean;
+    hot?: boolean;
+    accent?: string;
+    size?: number;
+    align?: "center" | "left";
+  } = {},
+): void {
+  const accent = o.accent ?? C.integrity;
+  const disabled = !!o.disabled;
+  panel(ctx, r, {
+    fill: disabled ? withAlpha(C.panel, 0.55) : o.hot ? withAlpha(accent, 0.18) : withAlpha(accent, 0.07),
+    stroke: disabled ? withAlpha(C.text3, 0.35) : withAlpha(accent, o.hot ? 0.95 : 0.55),
+    radius: 3,
+  });
+  const col = disabled ? C.text3 : o.hot ? C.text : accent;
+  if (o.align === "left") {
+    text(ctx, label, r.x + 10, r.y + r.h / 2 + 1, {
+      size: o.size ?? 11, color: col, baseline: "middle", tracking: 0.6,
+    });
+  } else {
+    text(ctx, label, r.x + r.w / 2, r.y + r.h / 2 + 1, {
+      size: o.size ?? 11, color: col, align: "center", baseline: "middle", tracking: 0.8,
+    });
+  }
+}
+
+export const scanlineAlpha = 0.05;

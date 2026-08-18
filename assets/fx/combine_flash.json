@@ -1,0 +1,197 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 140,
+    "height": 140
+  },
+  "durationMs": 950,
+  "fps": 60,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "implode",
+      "shape": "disc",
+      "position": [
+        70.0,
+        70.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 46.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 60,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 430.0,
+      "lifetimeSpread": 90.0,
+      "speed": 12.0,
+      "speedSpread": 10.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 3,
+      "forces": {
+        "drag": 0.4,
+        "radial": -520.0
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-in",
+          "from": 2.6,
+          "to": 0.2
+        },
+        "opacityCurve": {
+          "interp": "ease-in",
+          "from": 0.35,
+          "to": 1.0
+        },
+        "colorGradient": [
+          {
+            "color": "#c78cff",
+            "at": 0.0
+          },
+          {
+            "color": "#8fc4ff",
+            "at": 0.5
+          },
+          {
+            "color": "#eaf6ff",
+            "at": 1.0
+          }
+        ],
+        "stretch": 2.2
+      }
+    },
+    {
+      "name": "flare",
+      "shape": "point",
+      "position": [
+        70.0,
+        70.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 34,
+        "atMs": 380.0
+      },
+      "lifetimeMs": 460.0,
+      "lifetimeSpread": 140.0,
+      "speed": 190.0,
+      "speedSpread": 90.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 29,
+      "forces": {
+        "drag": 2.6
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 2.2,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#ffe45a",
+            "at": 0.4
+          },
+          {
+            "color": "#ff9a46",
+            "at": 1.0
+          }
+        ],
+        "stretch": 3.0
+      }
+    },
+    {
+      "name": "core",
+      "shape": "point",
+      "position": [
+        70.0,
+        70.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 10,
+        "atMs": 380.0
+      },
+      "lifetimeMs": 300.0,
+      "lifetimeSpread": 0.0,
+      "speed": 6.0,
+      "speedSpread": 0.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 71,
+      "forces": {},
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 9.0,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#ffe45a",
+            "at": 1.0
+          }
+        ]
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

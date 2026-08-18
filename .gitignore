@@ -13,3 +13,6 @@ playwright-report/
 
 # Logs.
 *.log
+
+# Asset-generation scratch (the produced files under assets/ are committed).
+.assetwork/

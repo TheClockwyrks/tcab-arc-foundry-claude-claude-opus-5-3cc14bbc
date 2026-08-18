@@ -1,0 +1,130 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 200,
+    "height": 200
+  },
+  "durationMs": 1800,
+  "fps": 60,
+  "loop": true,
+  "emitters": [
+    {
+      "name": "pulse",
+      "shape": "disc",
+      "position": [
+        100.0,
+        100.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 5.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 22,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 1500.0,
+      "lifetimeSpread": 60.0,
+      "speed": 66.0,
+      "speedSpread": 5.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 81,
+      "forces": {
+        "drag": 0.05
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "linear",
+          "from": 1.6,
+          "to": 0.5
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.75,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#b6e05a",
+            "at": 0.0
+          },
+          {
+            "color": "#22350c",
+            "at": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "motes",
+      "shape": "disc",
+      "position": [
+        100.0,
+        100.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 44.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "rate",
+        "rate": 6.0
+      },
+      "lifetimeMs": 1100.0,
+      "lifetimeSpread": 300.0,
+      "speed": 12.0,
+      "speedSpread": 8.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 82,
+      "forces": {
+        "drag": 0.6,
+        "vortex": 26.0
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-in-out",
+          "from": 0.9,
+          "to": 0.1
+        },
+        "opacityCurve": {
+          "interp": "ease-in-out",
+          "from": 0.85,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#b6e05a",
+            "at": 1.0
+          }
+        ]
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

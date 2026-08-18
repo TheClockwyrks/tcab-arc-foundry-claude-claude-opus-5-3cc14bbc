@@ -1,0 +1,80 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 100,
+    "height": 100
+  },
+  "durationMs": 2200,
+  "fps": 60,
+  "loop": true,
+  "emitters": [
+    {
+      "name": "spill",
+      "shape": "disc",
+      "position": [
+        50.0,
+        50.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 10.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "rate",
+        "rate": 17.0
+      },
+      "lifetimeMs": 700.0,
+      "lifetimeSpread": 260.0,
+      "speed": 55.0,
+      "speedSpread": 30.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 96,
+      "forces": {
+        "drag": 1.8,
+        "turbulence": {
+          "amplitude": 90.0,
+          "scale": 0.09
+        }
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 1.5,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.8,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#4ac6ff",
+            "at": 0.5
+          },
+          {
+            "color": "#06202e",
+            "at": 1.0
+          }
+        ],
+        "stretch": 2.6
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

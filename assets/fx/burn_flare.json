@@ -1,0 +1,144 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 80,
+    "height": 90
+  },
+  "durationMs": 700,
+  "fps": 60,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "ignite",
+      "shape": "disc",
+      "position": [
+        40.0,
+        38.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 8.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 16,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 340.0,
+      "lifetimeSpread": 120.0,
+      "speed": 90.0,
+      "speedSpread": 50.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 51,
+      "forces": {
+        "gravity": -110.0,
+        "drag": 3.0
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 2.4,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#ff6b3d",
+            "at": 0.4
+          },
+          {
+            "color": "#2d0a02",
+            "at": 1.0
+          }
+        ],
+        "stretch": 2.0
+      }
+    },
+    {
+      "name": "embers",
+      "shape": "disc",
+      "position": [
+        40.0,
+        40.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 10.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "rate",
+        "rate": 30.0
+      },
+      "lifetimeMs": 640.0,
+      "lifetimeSpread": 220.0,
+      "speed": 34.0,
+      "speedSpread": 24.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 52,
+      "forces": {
+        "gravity": -70.0,
+        "drag": 1.6,
+        "turbulence": {
+          "amplitude": 70.0,
+          "scale": 0.12
+        }
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 1.5,
+          "to": 0.2
+        },
+        "opacityCurve": {
+          "interp": "ease-in-out",
+          "from": 0.95,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffcf4a",
+            "at": 0.0
+          },
+          {
+            "color": "#ff6b3d",
+            "at": 0.5
+          },
+          {
+            "color": "#210500",
+            "at": 1.0
+          }
+        ]
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

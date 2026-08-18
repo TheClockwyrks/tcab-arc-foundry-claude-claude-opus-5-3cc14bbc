@@ -1,0 +1,201 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 242,
+    "height": 242
+  },
+  "durationMs": 1300,
+  "fps": 60,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "shards",
+      "shape": "disc",
+      "position": [
+        121.0,
+        121.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 8.8,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 57,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 880.0,
+      "lifetimeSpread": 160.0,
+      "speed": 396.0,
+      "speedSpread": 110.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 21,
+      "forces": {
+        "gravity": 90.0,
+        "drag": 3.2,
+        "turbulence": {
+          "amplitude": 264.0,
+          "scale": 0.06
+        }
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 2.9664793948382653,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#a45cff",
+            "at": 0.4
+          },
+          {
+            "color": "#101822",
+            "at": 1.0
+          }
+        ],
+        "stretch": 3.0
+      }
+    },
+    {
+      "name": "emp",
+      "shape": "disc",
+      "position": [
+        121.0,
+        121.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 6.6,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 66,
+        "atMs": 20.0
+      },
+      "lifetimeMs": 968.0,
+      "lifetimeSpread": 40.0,
+      "speed": 440.0,
+      "speedSpread": 20.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 22,
+      "forces": {
+        "drag": 5.4
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "linear",
+          "from": 3.559775273805918,
+          "to": 0.3
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.95,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#a45cff",
+            "at": 0.5
+          },
+          {
+            "color": "#0a0612",
+            "at": 1.0
+          }
+        ],
+        "stretch": 2.2
+      }
+    },
+    {
+      "name": "flash",
+      "shape": "point",
+      "position": [
+        121.0,
+        121.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 6,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 572.0,
+      "lifetimeSpread": 0.0,
+      "speed": 3.0,
+      "speedSpread": 0.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 23,
+      "forces": {},
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 15.400000000000002,
+          "to": 0.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#eaf6ff",
+            "at": 0.0
+          },
+          {
+            "color": "#a45cff",
+            "at": 1.0
+          }
+        ]
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

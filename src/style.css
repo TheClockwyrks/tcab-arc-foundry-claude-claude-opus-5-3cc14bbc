@@ -1,0 +1,26 @@
+/* The stage scales uniformly to fit the window, letterboxed with the void colour. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #080a0d;
+  overflow: hidden;
+  color: #e8eef5;
+  font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas,
+    "DejaVu Sans Mono", monospace;
+}
+
+#stage {
+  position: absolute;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+  background: #080a0d;
+  touch-action: none;
+  user-select: none;
+}
+
+#stage:focus {
+  outline: none;
+}
